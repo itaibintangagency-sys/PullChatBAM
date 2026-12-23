@@ -2,14 +2,18 @@
 
 import { useEffect, useState, useRef, use } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { RequireAuth } from '@/components/RouteGuard';
 import { NavHeader } from '@/components/NavHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { HapusRiwayatKontakDialog } from '@/components/HapusRiwayatKontakDialog';
 import { ChatLog, META_CHANNELS, MetaChannel } from '@/lib/types';
 
 function MetaThreadContent({ kanal, kontak }: { kanal: MetaChannel; kontak: string }) {
-  const { nomor } = useAuth();
+  const { nomor, profile } = useAuth();
+  const router = useRouter();
+  const [hapusBuka, setHapusBuka] = useState(false);
   const [logs, setLogs] = useState<ChatLog[]>([]);
   const [username, setUsername] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,14 +108,36 @@ function MetaThreadContent({ kanal, kontak }: { kanal: MetaChannel; kontak: stri
                 </p>
               </div>
             </div>
-            <button
-              onClick={exportCsv}
-              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              Export CSV
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={exportCsv}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Export CSV
+              </button>
+              {profile?.role === 'admin' && (
+                <button
+                  onClick={() => setHapusBuka(true)}
+                  className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
+                >
+                  Hapus seluruh riwayat
+                </button>
+              )}
+            </div>
           </div>
         </header>
+        {hapusBuka && (
+          <HapusRiwayatKontakDialog
+            kanal={kanal}
+            kontak={kontak}
+            nama={nama || null}
+            onClose={() => setHapusBuka(false)}
+            onDone={(pesan) => {
+              window.alert(pesan);
+              router.push('/meta/chats');
+            }}
+          />
+        )}
 
         <div className="flex-1 overflow-y-auto bg-gray-50 px-4 py-6">
           <div className="mx-auto max-w-3xl space-y-1">

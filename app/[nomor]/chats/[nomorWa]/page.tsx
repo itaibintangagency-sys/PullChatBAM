@@ -2,9 +2,12 @@
 
 import { useEffect, useState, useRef, use } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { RequireNomor } from '@/components/RouteGuard';
 import { NavHeader } from '@/components/NavHeader';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthContext';
+import { HapusRiwayatKontakDialog } from '@/components/HapusRiwayatKontakDialog';
 import { Nomor, NOMOR_LABELS, ChatLog } from '@/lib/types';
 
 const N8N_WEBHOOK_URL = 'https://n8n-crfkzibn5git.jkt3.sumopod.my.id/webhook/pull-room-history';
@@ -17,6 +20,9 @@ interface ImportJob {
 }
 
 function ChatThreadContent({ nomor, nomorWa }: { nomor: Nomor; nomorWa: string }) {
+  const { profile } = useAuth();
+  const router = useRouter();
+  const [hapusBuka, setHapusBuka] = useState(false);
   const [logs, setLogs] = useState<ChatLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPresets, setShowPresets] = useState(false);
@@ -187,10 +193,32 @@ function ChatThreadContent({ nomor, nomorWa }: { nomor: Nomor; nomorWa: string }
               >
                 Export CSV
               </button>
+
+              {profile?.role === 'admin' && (
+                <button
+                  onClick={() => setHapusBuka(true)}
+                  className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
+                >
+                  Hapus seluruh riwayat
+                </button>
+              )}
             </div>
           </div>
           {pullError && <p className="mx-auto mt-2 max-w-3xl text-sm text-red-600">{pullError}</p>}
         </header>
+        {hapusBuka && (
+          <HapusRiwayatKontakDialog
+            kanal="wa"
+            nomor={nomor}
+            kontak={nomorWa}
+            nama={nama || null}
+            onClose={() => setHapusBuka(false)}
+            onDone={(pesan) => {
+              window.alert(pesan);
+              router.push(`/${nomor}/chats`);
+            }}
+          />
+        )}
 
         <div className="flex-1 overflow-y-auto bg-gray-50 px-4 py-6">
           <div className="mx-auto max-w-3xl space-y-1">
